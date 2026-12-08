@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>اللعبة</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700;900&family=Lalezar&display=swap" rel="stylesheet">
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
+--bg:#FFF8DC;--card:#fff;--ink:#2B1B3D;--mut:#6B5A80;--ac:#E0306B;--on:#fff;--gold:#B86E00;--line:#F2D9A0;--tr:#E5383B;--tb:#1E6FE0;color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#241A3D;--card:#362859;--ink:#FFF4D6;--mut:#C9B8EA;--ac:#FF7BA9;--on:#2B1B3D;--gold:#FFD166;--line:#5B4691;--tr:#FF6B6E;--tb:#6AA8FF;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#241A3D;--card:#362859;--ink:#FFF4D6;--mut:#C9B8EA;--ac:#FF7BA9;--on:#2B1B3D;--gold:#FFD166;--line:#5B4691;--tr:#FF6B6E;--tb:#6AA8FF;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:Cairo,Tahoma,sans-serif;line-height:1.6}
+#app{max-width:560px;margin:0 auto;padding:16px}
+h2,.big,.logo{font-family:Lalezar,Cairo,sans-serif;font-weight:400;margin:0}
+.logo{font-size:54px;text-align:center;line-height:1.3}
+.logo span{background:linear-gradient(90deg,#FF4D8D,#FF9F1C,#2EC4B6,#4CC9F0,#9B5DE5);-webkit-background-clip:text;background-clip:text;color:transparent}
+.sub{text-align:center;color:var(--mut);margin:0 0 16px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.tile{border:0;border-radius:20px;padding:14px;text-align:right;color:#2B1B3D;font:inherit;cursor:pointer;box-shadow:0 4px 0 rgba(43,27,61,.18)}
+.tile:nth-child(1){grid-column:1/3;background:linear-gradient(120deg,#FF7BA9,#FFB703)}
+.tile:nth-child(2){background:#4CC9F0}.tile:nth-child(3){background:#80ED99}.tile:nth-child(4){background:#FFD166}.tile:nth-child(5){background:#C8A2FF}
+.tile:nth-child(6){background:#FF9F80}.tile:nth-child(7){background:#2EC4B6}.tile:nth-child(8){background:#FFADC6}
+.tile .e{font-size:32px;display:block}.tile b{font-size:18px;display:block}.tile small{opacity:.8}
+.top{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+.back{background:var(--card);border:2px solid var(--line);color:var(--ink);border-radius:12px;padding:4px 14px;font:inherit;cursor:pointer}
+.card{background:var(--card);border:2px solid var(--line);border-radius:20px;padding:16px;margin-bottom:12px}
+.btn{background:var(--ac);color:var(--on);border:0;border-radius:14px;padding:10px 16px;font:inherit;font-weight:700;cursor:pointer;box-shadow:0 3px 0 rgba(43,27,61,.25)}
+.btn.alt{background:var(--card);color:var(--ink);border:2px solid var(--line);box-shadow:none}.btn:disabled{opacity:.4}
+.btn.r{background:var(--tr);color:#fff}.btn.b{background:var(--tb);color:#fff}
+.row{display:flex;gap:8px;flex-wrap:wrap}.row>*{flex:1}
+.opt{display:block;width:100%;margin:6px 0;background:var(--bg);border:2px solid var(--line);color:var(--ink);border-radius:14px;padding:10px;font:inherit;cursor:pointer;text-align:right}
+.opt.sel{border-color:var(--ac)}.ok{background:#1F9D55!important;color:#fff!important}.no{background:#D6453D!important;color:#fff!important}
+.big{font-size:28px}.mut{color:var(--mut)}.gold{color:var(--gold);font-weight:700}.c{text-align:center}
+.bar{display:flex;justify-content:space-between;font-weight:700;margin-bottom:8px}
+input,select{width:100%;margin:6px 0;padding:10px;border-radius:14px;border:2px solid var(--line);background:var(--bg);color:var(--ink);font:inherit}
+.bd{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+.cell{aspect-ratio:1;font-size:28px;border-radius:14px;border:3px solid var(--line);background:var(--card);cursor:pointer;padding:0}
+.cell.r{background:var(--tr)}.cell.b{background:var(--tb)}.cell.n{background:#B8A9C9}.cell.x{background:#111}
+.cell.kr{border-color:var(--tr)}.cell.kb{border-color:var(--tb)}.cell.kx{border-color:#111}.cell.kn{border-color:#B8A9C9}.cell.rv{opacity:.55}
+canvas{width:100%;aspect-ratio:1;background:#fff;border-radius:14px;border:2px solid var(--line);touch-action:none}
+:focus-visible{outline:3px solid var(--ac);outline-offset:2px}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+const $=s=>document.querySelector(s),app=$('#app');
+const R=n=>Math.floor(Math.random()*n),sh=a=>[...a].sort(()=>Math.random()-.5);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+let US=null,ME=null,RM=null,G=null;
+const pnGet=()=>{try{return localStorage.getItem('pn')||''}catch(e){return''}};
+function pjoin(name,host){return new Promise((res,rej)=>{
+ const hd={},ph=[],pres={},conns={},idOf='allaaba-'+name;let peer,hc=null,done=false,me=null,peers=[],to=null;
+ const fire=(t,m)=>(hd[t]||[]).forEach(f=>f(m)),setPeers=l=>{peers=l.map(x=>({peer:x.peer,isMe:x.peer===me,presence:x.presence||{}}));ph.forEach(f=>f({peers}))};
+ const pushPeers=()=>{const l=[me,...Object.keys(conns)].map(id=>({peer:id,presence:pres[id]||{}}));setPeers(l);Object.values(conns).forEach(c=>c.open&&c.send({t:'peers',list:l}))};
+ const api={
+  emit(t,d){if(host)Object.values(conns).forEach(c=>c.open&&c.send({t:'ev',topic:t,data:d,peer:me}));else if(hc&&hc.open)hc.send({t:'ev',topic:t,data:d})},
+  on(t,f){(hd[t]=hd[t]||[]).push(f)},
+  presence(p){pres[me]=p;if(host)pushPeers();else if(hc&&hc.open)hc.send({t:'pres',p})},
+  onPeers(f){ph.push(f);if(peers.length)f({peers})},
+  leave(){clearTimeout(to);try{peer.destroy()}catch(e){}}};
+ try{peer=host?new Peer(idOf):new Peer()}catch(e){return rej(e)}
+ peer.on('error',e=>{if(!done)rej(e)});
+ if(host){
+  peer.on('open',id=>{me=id;done=true;pushPeers();res(api)});
+  peer.on('connection',c=>{
+   c.on('open',()=>{conns[c.peer]=c;pushPeers()});
+   c.on('data',m=>{if(!m)return;
+    if(m.t==='pres'){pres[c.peer]=m.p;pushPeers()}
+    else if(m.t==='ev'){fire(m.topic,{data:m.data,peer:c.peer,isMe:false});
+     if(m.topic!=='act')Object.values(conns).forEach(x=>x!==c&&x.open&&x.send({t:'ev',topic:m.topic,data:m.data,peer:c.peer}))}});
+   c.on('close',()=>{delete conns[c.peer];delete pres[c.peer];pushPeers()});
+   c.on('error',()=>{})});
+ }else{
+  peer.on('open',id=>{me=id;hc=peer.connect(idOf,{reliable:true});
+   to=setTimeout(()=>{if(!done){rej(new Error('timeout'));try{peer.destroy()}catch(e){}}},10000);
+   hc.on('open',()=>{done=true;clearTimeout(to);res(api)});
+   hc.on('data',m=>{if(!m)return;if(m.t==='peers')setPeers(m.list);else if(m.t==='ev')fire(m.topic,{data:m.data,peer:m.peer,isMe:m.peer===me})});
+   hc.on('close',()=>{if(done&&G&&G.rm===api){gStop();shell('اللعبة','<div class="card c">المضيف خرج من الغرفة</div>')}});
+   hc.on('error',()=>{})});
+ }
+})}
+RM=typeof Peer!=='undefined'?{join:pjoin}:null;
+// ---------- بيانات ----------
+const E=[..."🐱🐶🦁🐘🐍🦋🐢🐬🌵🌙⭐🔥🌊🍎🍕🚗✈️🚂🏠🔑🎈🎸📚⏰🌹👑🎁🧩🪁🔔🍉🧸☂️🕯️🚲🪑🌋⚽🎩🦉"].filter(c=>c.trim()&&c!=='\uFE0F');
+const SP=['مطعم','مستشفى','مطار','سينما','شاطئ','مدرسة','سوبر ماركت','حديقة حيوان','فرح','ملعب كرة','مسجد','محطة قطار'];
+const AC=['شاورما','ركوب الحصان','حلاق','عريس في الفرح','طيارة','حارس مرمى','طبيب أسنان','فرن الخبز','تسلق جبل','سباحة','سواق ميكروباص','فنان بيرسم','طفل بيبكي','الأسد الملك'];
+const WD=['بيت','شجرة','قطة','عربية','شمس','وردة','سمكة','طيارة','هرم','موزة','ساعة','جبل'];
+const TF=[["الأخطبوط له 3 قلوب",1],["الموز ينمو على أشجار",0],["العسل ما بيفسدش أبداً",1],["الشمس كوكب",0],["القطط تقدر تشوف في الضلمة تماماً",0],["الدلافين من الثدييات",1],["الهرم الأكبر بُني قبل أكتر من 4000 سنة",1],["الجمل بيخزن الميّة في سنامه",0]];
+const EM=[["🦁👑","الأسد الملك",["الأسد الملك","غابة الحيوان","ملك الغابة","تاج الأسد"]],["🐟🐠🔍","البحث عن نيمو",["البحث عن نيمو","عالم البحار","أسماك الزينة","سمكة المحيط"]],["🏠🎈👴","فوق",["فوق","بيت الأحلام","رحلة البالون","الجد المغامر"]],["❄️👸⛄","ملكة الثلج",["ملكة الثلج","الأميرة الباردة","رجل الثلج","شتاء الملكة"]],["🧞🪔","علاء الدين",["علاء الدين","مصباح العجائب","الجني الأزرق","ألف ليلة"]],["🐀👨‍🍳","راتاتوي",["راتاتوي","مطعم الفئران","الطباخ الصغير","فأر الجبن"]],["🚗⚡","كارز",["كارز","سباق البرق","سيارة السرعة","ماكوين"]],["🧸🤠🚀","توي ستوري",["توي ستوري","حرب الألعاب","رائد الفضاء","راعي البقر"]]];
+const TR=[["مين أكبر كوكب في المجموعة الشمسية؟",["المريخ","المشتري","زحل","الأرض"],1],["كام يوم في السنة الكبيسة؟",["365","366","364","367"],1],["عاصمة اليابان؟",["أوساكا","كيوتو","طوكيو","هيروشيما"],2],["أسرع حيوان بري؟",["الفهد","الأسد","الحصان","الغزال"],0],["كام لون في قوس قزح؟",["5","6","7","8"],2],["أكبر محيط في العالم؟",["الأطلسي","الهادي","الهندي","المتجمد"],1],["النيل بيصب في؟",["الأحمر","المتوسط","الأطلسي","الهندي"],1],["كام ضلع في المسدّس؟",["5","6","7","8"],1]];
+const mk=d=>sh(d).slice(0,8).map(q=>{const o=sh(q[1].map((t,i)=>[t,i===q[2]]));return{q:q[0],o:o.map(x=>x[0]),a:o.findIndex(x=>x[1])}});
+const LET='أبتجحدرسشصطعفقكلمنهوي',CATS=['اسم','حيوان','نبات','جماد','بلاد'],TN={r:'الأحمر',b:'الأزرق'};
+// ---------- الواجهة ----------
+function shell(t,b){app.innerHTML=`<div class="top"><h2>${t}</h2><button class="back" onclick="home()">رجوع</butto
